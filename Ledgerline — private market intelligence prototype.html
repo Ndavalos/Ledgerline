@@ -1,0 +1,497 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Ledgerline — Private market intelligence</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Serif:wght@500&display=swap">
+<style>
+:root{
+  --bg:#f3f5f8; --surface:#ffffff; --surface-2:#eaeef3; --line:#d7dde6; --line-strong:#b8c2cf;
+  --ink:#16213a; --ink-2:#4a5567; --ink-3:#7c8797;
+  --brand:#1f3a6b; --brand-ink:#ffffff; --accent:#0e7c86; --accent-soft:#d9eff1;
+  --up:#1b7f4b; --down:#b4432f; --warn:#9a6b00; --warn-soft:#fbf1d6;
+  --focus:#0e7c86;
+  box-sizing:border-box;
+  padding-top:env(safe-area-inset-top,0px); padding-bottom:env(safe-area-inset-bottom,0px);
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#121722; --surface:#1a2130; --surface-2:#222b3c; --line:#2d3747; --line-strong:#3f4b5f;
+    --ink:#e8ecf3; --ink-2:#b3bccb; --ink-3:#7f8a9c; --brand:#223f73; --accent:#5fc0c8; --accent-soft:#163b40;
+    --up:#5cc98a; --down:#e8806b; --warn:#e0b84a; --warn-soft:#3a3012; color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#121722; --surface:#1a2130; --surface-2:#222b3c; --line:#2d3747; --line-strong:#3f4b5f;
+  --ink:#e8ecf3; --ink-2:#b3bccb; --ink-3:#7f8a9c; --brand:#223f73; --accent:#5fc0c8; --accent-soft:#163b40;
+  --up:#5cc98a; --down:#e8806b; --warn:#e0b84a; --warn-soft:#3a3012; color-scheme:dark;
+}
+*{box-sizing:inherit}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font:14px/1.45 "IBM Plex Sans",system-ui,-apple-system,"Segoe UI",Helvetica,Arial,sans-serif;display:flex;flex-direction:column}
+a{color:var(--accent)}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;padding:0}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+input,select{font:inherit;color:var(--ink);background:var(--surface);border:1px solid var(--line-strong);border-radius:4px;padding:7px 10px}
+.num{font-variant-numeric:tabular-nums}
+
+/* top bar */
+.top{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--brand);color:var(--brand-ink);display:flex;align-items:center;gap:14px;padding:0 18px;height:52px}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--brand)}
+.wordmark{font:500 19px "IBM Plex Serif",Georgia,serif;letter-spacing:.01em;display:flex;align-items:center;gap:8px;white-space:nowrap}
+.wordmark i{display:inline-block;width:12px;height:12px;border:2px solid #fff;border-radius:2px;transform:rotate(45deg)}
+.search{flex:1;max-width:560px;position:relative}
+.search input{width:100%;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.22);color:#fff;padding:7px 12px 7px 34px}
+.search input::placeholder{color:rgba(255,255,255,.7)}
+.search svg{position:absolute;left:10px;top:9px;opacity:.8}
+.topright{margin-left:auto;display:flex;align-items:center;gap:14px;font-size:13px}
+.avatar{width:28px;height:28px;border-radius:50%;background:#fff;color:var(--brand);font-weight:600;display:grid;place-items:center;font-size:12px}
+.bell{position:relative;display:flex}
+.bell b{position:absolute;top:-4px;right:-6px;background:#e2c158;color:#16213a;font-size:10px;line-height:1;padding:2px 4px;border-radius:8px;font-weight:600}
+
+/* layout */
+.shell{display:flex;flex:1;min-height:0}
+.nav{width:200px;flex:none;background:var(--surface);border-right:1px solid var(--line);padding:14px 0}
+.nav a{display:flex;align-items:center;gap:10px;padding:8px 18px;color:var(--ink-2);text-decoration:none;border-left:3px solid transparent}
+.nav a svg{flex:none;opacity:.75}
+.nav a:hover{background:var(--surface-2);color:var(--ink)}
+.nav a.on{color:var(--ink);border-left-color:var(--accent);background:var(--surface-2);font-weight:500}
+.nav .sec{padding:16px 18px 6px;font-size:12px;color:var(--ink-3)}
+.main{flex:1;min-width:0;overflow:auto;padding:22px 26px 40px}
+.view{display:none;max-width:1180px}
+.view.on{display:block}
+h1{font:500 22px/1.2 "IBM Plex Serif",Georgia,serif;margin:0 0 4px}
+h2{font:600 15px/1.3 "IBM Plex Sans",sans-serif;margin:0 0 10px}
+.sub{color:var(--ink-2);margin:0 0 18px}
+.grid{display:grid;grid-template-columns:2fr 1fr;gap:18px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:16px 18px}
+.card.flush{padding:0}
+.card.flush h2{padding:14px 18px 0}
+.stat-row{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:18px}
+.stat{background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:12px 16px}
+.stat small{color:var(--ink-2);display:block;margin-bottom:2px}
+.stat strong{font-size:22px;font-weight:500;display:block}
+.stat em{font-style:normal;font-size:12px}
+.up{color:var(--up)} .down{color:var(--down)}
+
+table{width:100%;border-collapse:collapse}
+th{text-align:left;font-weight:500;color:var(--ink-2);font-size:12px;padding:8px 10px;border-bottom:1px solid var(--line);white-space:nowrap}
+td{padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+tr:last-child td{border-bottom:0}
+th.r,td.r{text-align:right}
+tr.row{cursor:pointer}
+tr.row:hover td{background:var(--surface-2)}
+.tbl-wrap{overflow-x:auto}
+.cname{font-weight:500;color:var(--ink);text-decoration:none}
+.cname:hover{text-decoration:underline}
+.tag{display:inline-block;font-size:11px;padding:2px 7px;border-radius:3px;background:var(--surface-2);color:var(--ink-2);white-space:nowrap}
+.tag.stage{background:var(--accent-soft);color:var(--accent)}
+.tag.warn{background:var(--warn-soft);color:var(--warn)}
+.btn{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line-strong);border-radius:4px;padding:6px 12px;background:var(--surface);color:var(--ink);font-weight:500;font-size:13px}
+.btn:hover{background:var(--surface-2)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+.btn.primary:hover{filter:brightness(.95)}
+.btn.sm{padding:4px 9px;font-size:12px}
+.btn.saved{background:var(--accent-soft);border-color:var(--accent);color:var(--accent)}
+.toolbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:14px}
+.toolbar .spacer{flex:1}
+.list{list-style:none;margin:0;padding:0}
+.list li{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px solid var(--line)}
+.list li:last-child{border-bottom:0}
+.list small{color:var(--ink-2);display:block}
+.chart{width:100%;height:auto;display:block}
+.legend{display:flex;gap:16px;font-size:12px;color:var(--ink-2);margin-top:6px}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px;vertical-align:-1px}
+.note{background:var(--warn-soft);color:var(--warn);border-radius:4px;padding:8px 12px;font-size:13px;margin-bottom:14px}
+.crumb{font-size:13px;color:var(--ink-2);margin-bottom:10px}
+.crumb a{color:var(--ink-2)}
+.profile-head{display:flex;align-items:flex-start;gap:16px;flex-wrap:wrap;margin-bottom:18px}
+.profile-head .meta{color:var(--ink-2)}
+.profile-head .actions{margin-left:auto;display:flex;gap:8px}
+.facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px 20px}
+.facts div small{display:block;color:var(--ink-2);font-size:12px}
+.facts div span{font-weight:500}
+.tabs{display:flex;gap:2px;border-bottom:1px solid var(--line);margin:18px 0 14px}
+.tabs button{padding:8px 14px;color:var(--ink-2);border-bottom:2px solid transparent;margin-bottom:-1px}
+.tabs button.on{color:var(--ink);border-bottom-color:var(--accent);font-weight:500}
+.tabpane{display:none}.tabpane.on{display:block}
+.filters{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin-bottom:14px}
+.filters label{font-size:12px;color:var(--ink-2);display:block;margin-bottom:3px}
+.filters select,.filters input{width:100%}
+.empty{padding:36px;text-align:center;color:var(--ink-2)}
+.toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom,0px));transform:translateX(-50%) translateY(20px);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:6px;font-size:13px;opacity:0;transition:.25s;pointer-events:none;z-index:20}
+.toast.show{opacity:1;transform:translateX(-50%)}
+.mobile-nav{display:none}
+@media (max-width:860px){
+  .nav{display:none}
+  .mobile-nav{display:flex;gap:4px;overflow-x:auto;background:var(--surface);border-bottom:1px solid var(--line);padding:6px 10px}
+  .mobile-nav a{white-space:nowrap;padding:6px 10px;border-radius:4px;text-decoration:none;color:var(--ink-2);font-size:13px}
+  .mobile-nav a.on{background:var(--surface-2);color:var(--ink);font-weight:500}
+  .main{padding:16px 14px 40px}
+  .grid{grid-template-columns:1fr}
+  .stat-row{grid-template-columns:repeat(2,1fr)}
+  .topright span.name{display:none}
+  .search{max-width:none}
+}
+@media (prefers-reduced-motion: reduce){.toast{transition:none}}
+</style>
+</head>
+<body>
+
+<header class="top">
+  <a href="#home" class="wordmark" style="color:inherit;text-decoration:none"><i></i>Ledgerline</a>
+  <form class="search" id="searchForm" role="search">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+    <input id="q" type="search" placeholder="Search companies, deals, investors" aria-label="Search" autocomplete="off">
+  </form>
+  <div class="topright">
+    <a href="#alerts" class="bell" style="color:inherit" aria-label="Alerts, 3 new"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9a6 6 0 0 1 12 0c0 7 3 8 3 8H3s3-1 3-8"/><path d="M10 21h4"/></svg><b>3</b></a>
+    <span class="name">Dana Whitfield</span>
+    <span class="avatar">DW</span>
+  </div>
+</header>
+
+<nav class="mobile-nav" id="mnav"></nav>
+
+<div class="shell">
+  <nav class="nav" id="nav" aria-label="Main">
+    <a href="#home" data-nav="home"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 11 12 4l9 7v9H3z"/></svg>Dashboard</a>
+    <a href="#search" data-nav="search"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>Search</a>
+    <a href="#deals" data-nav="deals"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 18h16M4 14l5-5 4 4 7-7"/></svg>Deals</a>
+    <a href="#investors" data-nav="investors"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="8" r="3"/><circle cx="17" cy="9" r="2.5"/><path d="M3 19c0-3 3-5 6-5s6 2 6 5M15 15c3 0 6 1.5 6 4"/></svg>Investors</a>
+    <div class="sec">Your workspace</div>
+    <a href="#lists" data-nav="lists"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg>Lists</a>
+    <a href="#alerts" data-nav="alerts"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9a6 6 0 0 1 12 0c0 7 3 8 3 8H3s3-1 3-8"/></svg>Alerts</a>
+  </nav>
+
+  <main class="main" id="main">
+
+    <!-- DASHBOARD -->
+    <section class="view" id="view-home">
+      <h1>Good morning, Dana</h1>
+      <p class="sub">Wednesday, December 2 · 7 new deals in companies you track since yesterday</p>
+      <div class="stat-row">
+        <div class="stat"><small>Deals closed this week</small><strong class="num">184</strong><em class="up">▲ 12% vs last week</em></div>
+        <div class="stat"><small>Capital invested this week</small><strong class="num">$6.2B</strong><em class="down">▼ 4% vs last week</em></div>
+        <div class="stat"><small>Companies you track</small><strong class="num">42</strong><em class="up">3 raised this month</em></div>
+        <div class="stat"><small>Unread alerts</small><strong class="num">3</strong><em><a href="#alerts">Review</a></em></div>
+      </div>
+      <div class="grid">
+        <div>
+          <div class="card flush" style="margin-bottom:18px">
+            <h2>Recent deals in your tracked companies</h2>
+            <div class="tbl-wrap"><table id="homeDeals"></table></div>
+          </div>
+          <div class="card">
+            <h2>Deal activity — US venture, last 12 months</h2>
+            <svg class="chart" id="chart" viewBox="0 0 720 220" role="img" aria-label="Monthly deal count and capital invested"></svg>
+            <div class="legend"><span><i style="background:var(--brand)"></i>Deal count</span><span><i style="background:var(--accent)"></i>Capital invested ($B)</span></div>
+          </div>
+        </div>
+        <div>
+          <div class="card" style="margin-bottom:18px">
+            <h2>Saved searches</h2>
+            <ul class="list">
+              <li><div><a href="#search?q=Series B health" class="cname">Series B healthtech, US</a><small>14 new matches</small></div><a class="btn sm" href="#search?q=Series B health">Run</a></li>
+              <li><div><a href="#search?q=climate" class="cname">Climate hardware, seed to A</a><small>6 new matches</small></div><a class="btn sm" href="#search?q=climate">Run</a></li>
+              <li><div><a href="#search?q=fintech" class="cname">Fintech, growth stage, Europe</a><small>2 new matches</small></div><a class="btn sm" href="#search?q=fintech">Run</a></li>
+            </ul>
+          </div>
+          <div class="card" style="margin-bottom:18px">
+            <h2>Lists</h2>
+            <ul class="list" id="homeLists"></ul>
+            <a href="#lists" style="font-size:13px">Manage lists</a>
+          </div>
+          <div class="card">
+            <h2>Most active investors this month</h2>
+            <ul class="list">
+              <li><div><a class="cname" href="#investors">Cedar Ridge Ventures</a><small>11 deals</small></div></li>
+              <li><div><a class="cname" href="#investors">Meridian Growth Partners</a><small>9 deals</small></div></li>
+              <li><div><a class="cname" href="#investors">Stonefield Capital</a><small>7 deals</small></div></li>
+              <li><div><a class="cname" href="#investors">Harbor Street Fund</a><small>6 deals</small></div></li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SEARCH -->
+    <section class="view" id="view-search">
+      <h1>Search companies</h1>
+      <p class="sub" id="searchSub">Filter by sector, stage, location and last round.</p>
+      <div class="filters">
+        <div><label for="fq">Keyword</label><input id="fq" placeholder="Company, sector or description"></div>
+        <div><label for="fsector">Sector</label><select id="fsector"><option value="">Any sector</option></select></div>
+        <div><label for="fstage">Last round</label><select id="fstage"><option value="">Any stage</option></select></div>
+        <div><label for="fregion">Region</label><select id="fregion"><option value="">Any region</option></select></div>
+      </div>
+      <div class="toolbar">
+        <span id="resultCount" style="color:var(--ink-2)"></span>
+        <div class="spacer"></div>
+        <button class="btn" id="saveSearch">Save this search</button>
+        <button class="btn" id="exportBtn">Export to CSV</button>
+      </div>
+      <div class="card flush"><div class="tbl-wrap"><table id="results"></table></div></div>
+    </section>
+
+    <!-- DEALS -->
+    <section class="view" id="view-deals">
+      <h1>Deals</h1>
+      <p class="sub">All announced rounds, newest first.</p>
+      <div class="card flush"><div class="tbl-wrap"><table id="allDeals"></table></div></div>
+    </section>
+
+    <!-- INVESTORS -->
+    <section class="view" id="view-investors">
+      <h1>Investors</h1>
+      <p class="sub">Firms ranked by deal count in the last 12 months.</p>
+      <div class="card flush"><div class="tbl-wrap"><table>
+        <thead><tr><th>Investor</th><th>Type</th><th>HQ</th><th class="r">Deals, 12 mo</th><th class="r">Dry powder</th><th>Preferred stages</th></tr></thead>
+        <tbody>
+          <tr><td class="cname">Cedar Ridge Ventures</td><td>Venture capital</td><td>Menlo Park, CA</td><td class="r num">48</td><td class="r num">$1.1B</td><td><span class="tag">Seed</span> <span class="tag">Series A</span></td></tr>
+          <tr><td class="cname">Meridian Growth Partners</td><td>Growth equity</td><td>Boston, MA</td><td class="r num">31</td><td class="r num">$2.4B</td><td><span class="tag">Series C+</span></td></tr>
+          <tr><td class="cname">Stonefield Capital</td><td>Private equity</td><td>New York, NY</td><td class="r num">22</td><td class="r num">$5.8B</td><td><span class="tag">Buyout</span></td></tr>
+          <tr><td class="cname">Harbor Street Fund</td><td>Venture capital</td><td>Seattle, WA</td><td class="r num">19</td><td class="r num">$640M</td><td><span class="tag">Series A</span> <span class="tag">Series B</span></td></tr>
+          <tr><td class="cname">Tollgate Ventures</td><td>Corporate VC</td><td>Austin, TX</td><td class="r num">14</td><td class="r num">—</td><td><span class="tag">Series B</span></td></tr>
+          <tr><td class="cname">Bramblewood Partners</td><td>Venture capital</td><td>London, UK</td><td class="r num">12</td><td class="r num">$380M</td><td><span class="tag">Seed</span></td></tr>
+        </tbody></table></div></div>
+    </section>
+
+    <!-- LISTS -->
+    <section class="view" id="view-lists">
+      <h1>Lists</h1>
+      <p class="sub">Companies you are tracking. Adding a company to a list turns on alerts for its deals.</p>
+      <div id="listsOut"></div>
+    </section>
+
+    <!-- ALERTS -->
+    <section class="view" id="view-alerts">
+      <h1>Alerts</h1>
+      <p class="sub">Updates on companies in your lists and saved searches.</p>
+      <div class="card flush"><ul class="list" id="alertsOut" style="padding:4px 18px"></ul></div>
+    </section>
+
+    <!-- COMPANY PROFILE -->
+    <section class="view" id="view-company"></section>
+
+  </main>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+const companies = [
+  {id:"northwind-robotics",name:"Northwind Robotics",sector:"Robotics",desc:"Autonomous mobile robots for mid-size warehouses.",hq:"Pittsburgh, PA",region:"North America",founded:2019,employees:140,stage:"Series B",lastRound:48,lastDate:"2026-11-28",valuation:310,totalRaised:71,investors:["Cedar Ridge Ventures","Harbor Street Fund"],ceo:"Priya Natarajan",status:"Private, venture-backed"},
+  {id:"halyard-health",name:"Halyard Health",sector:"Healthtech",desc:"Remote patient monitoring for post-surgical recovery.",hq:"Nashville, TN",region:"North America",founded:2020,employees:85,stage:"Series B",lastRound:35,lastDate:"2026-11-24",valuation:190,totalRaised:52,investors:["Meridian Growth Partners","Tollgate Ventures"],ceo:"Marcus Ellery",status:"Private, venture-backed"},
+  {id:"sable-energy",name:"Sable Energy",sector:"Climate tech",desc:"Long-duration iron-air battery storage for utilities.",hq:"Denver, CO",region:"North America",founded:2018,employees:210,stage:"Series C",lastRound:120,lastDate:"2026-11-19",valuation:900,totalRaised:215,investors:["Meridian Growth Partners","Stonefield Capital"],ceo:"Renata Okafor",status:"Private, venture-backed"},
+  {id:"quillon-labs",name:"Quillon Labs",sector:"Fintech",desc:"Treasury automation for mid-market CFOs.",hq:"London, UK",region:"Europe",founded:2021,employees:60,stage:"Series A",lastRound:18,lastDate:"2026-11-12",valuation:95,totalRaised:24,investors:["Bramblewood Partners"],ceo:"Tomasz Wierzba",status:"Private, venture-backed"},
+  {id:"fathom-bio",name:"Fathom Bio",sector:"Biotech",desc:"Antibody discovery platform using marine-derived libraries.",hq:"San Diego, CA",region:"North America",founded:2017,employees:120,stage:"Series B",lastRound:60,lastDate:"2026-10-30",valuation:420,totalRaised:118,investors:["Cedar Ridge Ventures","Meridian Growth Partners"],ceo:"Dr. Hana Lindqvist",status:"Private, venture-backed"},
+  {id:"marrow-software",name:"Marrow Software",sector:"Enterprise software",desc:"Observability for data pipelines.",hq:"Austin, TX",region:"North America",founded:2020,employees:95,stage:"Series A",lastRound:22,lastDate:"2026-10-21",valuation:140,totalRaised:31,investors:["Tollgate Ventures","Harbor Street Fund"],ceo:"Jules Abernathy",status:"Private, venture-backed"},
+  {id:"ferrule-logistics",name:"Ferrule Logistics",sector:"Supply chain",desc:"Cross-border freight booking and customs clearance.",hq:"Rotterdam, NL",region:"Europe",founded:2016,employees:330,stage:"Series C",lastRound:85,lastDate:"2026-10-09",valuation:620,totalRaised:160,investors:["Bramblewood Partners","Stonefield Capital"],ceo:"Anneke de Vries",status:"Private, venture-backed"},
+  {id:"lumenwave",name:"Lumenwave",sector:"Semiconductors",desc:"Silicon photonics interconnects for AI data centers.",hq:"Santa Clara, CA",region:"North America",founded:2019,employees:170,stage:"Series C",lastRound:150,lastDate:"2026-09-26",valuation:1400,totalRaised:262,investors:["Meridian Growth Partners","Cedar Ridge Ventures"],ceo:"Wen Zhao",status:"Private, venture-backed"},
+  {id:"orrin-fintech",name:"Orrin",sector:"Fintech",desc:"Embedded lending for vertical SaaS platforms.",hq:"Toronto, ON",region:"North America",founded:2021,employees:48,stage:"Seed",lastRound:6,lastDate:"2026-09-15",valuation:32,totalRaised:8,investors:["Harbor Street Fund"],ceo:"Imani Carver",status:"Private, venture-backed"},
+  {id:"tessellate-ai",name:"Tessellate AI",sector:"Enterprise software",desc:"Agentic workflow automation for insurance claims.",hq:"New York, NY",region:"North America",founded:2022,employees:40,stage:"Series A",lastRound:25,lastDate:"2026-08-28",valuation:160,totalRaised:29,investors:["Cedar Ridge Ventures"],ceo:"Sofia Reyes",status:"Private, venture-backed"},
+  {id:"brightwater-foods",name:"Brightwater Foods",sector:"Consumer",desc:"Shelf-stable plant protein for food service.",hq:"Minneapolis, MN",region:"North America",founded:2018,employees:210,stage:"Series B",lastRound:40,lastDate:"2026-08-11",valuation:230,totalRaised:78,investors:["Stonefield Capital"],ceo:"Kofi Mensah",status:"Private, venture-backed"},
+  {id:"kestrel-aerospace",name:"Kestrel Aerospace",sector:"Aerospace",desc:"Small-satellite propulsion systems.",hq:"Toulouse, FR",region:"Europe",founded:2019,employees:75,stage:"Series A",lastRound:20,lastDate:"2026-07-30",valuation:110,totalRaised:27,investors:["Bramblewood Partners","Tollgate Ventures"],ceo:"Élodie Marchand",status:"Private, venture-backed"},
+  {id:"pelham-health",name:"Pelham Health",sector:"Healthtech",desc:"Virtual physical therapy with motion-tracking.",hq:"Chicago, IL",region:"North America",founded:2020,employees:110,stage:"Series B",lastRound:30,lastDate:"2026-07-14",valuation:175,totalRaised:49,investors:["Meridian Growth Partners"],ceo:"Grace Oduya",status:"Private, venture-backed"},
+  {id:"vantyr",name:"Vantyr",sector:"Climate tech",desc:"Heat-pump retrofit financing for apartment owners.",hq:"Berlin, DE",region:"Europe",founded:2021,employees:55,stage:"Series A",lastRound:16,lastDate:"2026-06-20",valuation:80,totalRaised:21,investors:["Bramblewood Partners"],ceo:"Lukas Fenner",status:"Private, venture-backed"}
+];
+const byId = Object.fromEntries(companies.map(c=>[c.id,c]));
+
+let lists = [
+  {id:"healthtech-watch",name:"Healthtech watchlist",ids:["halyard-health","pelham-health","fathom-bio"]},
+  {id:"q4-pipeline",name:"Q4 sourcing pipeline",ids:["northwind-robotics","sable-energy","lumenwave","marrow-software"]},
+  {id:"europe-seed",name:"Europe seed to A",ids:["quillon-labs","vantyr"]}
+];
+const tracked = () => new Set(lists.flatMap(l=>l.ids));
+const money = m => m>=1000 ? "$"+(m/1000).toFixed(1)+"B" : "$"+m+"M";
+const fmtDate = d => new Date(d+"T00:00:00").toLocaleDateString("en-US",{month:"short",day:"numeric",year:"numeric"});
+
+let toastT;
+function toast(msg){const t=document.getElementById("toast");t.textContent=msg;t.classList.add("show");clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove("show"),2200);}
+
+function dealRows(arr, withList){
+  return `<thead><tr><th>Company</th><th>Round</th><th class="r">Size</th><th class="r">Post-money</th><th>Lead investors</th><th>Date</th>${withList?'<th></th>':''}</tr></thead><tbody>`+
+    arr.map(c=>`<tr class="row" data-id="${c.id}">
+      <td><a class="cname" href="#company/${c.id}">${c.name}</a><br><span style="color:var(--ink-2);font-size:12px">${c.sector} · ${c.hq}</span></td>
+      <td><span class="tag stage">${c.stage}</span></td>
+      <td class="r num">${money(c.lastRound)}</td>
+      <td class="r num">${money(c.valuation)}</td>
+      <td>${c.investors.join(", ")}</td>
+      <td class="num" style="white-space:nowrap">${fmtDate(c.lastDate)}</td>
+      ${withList?`<td class="r"><button class="btn sm ${tracked().has(c.id)?'saved':''}" data-save="${c.id}">${tracked().has(c.id)?'Tracking':'Add to list'}</button></td>`:''}
+    </tr>`).join("")+"</tbody>";
+}
+
+function renderHome(){
+  const t = tracked();
+  const recent = companies.filter(c=>t.has(c.id)).sort((a,b)=>b.lastDate.localeCompare(a.lastDate)).slice(0,5);
+  document.getElementById("homeDeals").innerHTML = dealRows(recent,false);
+  document.getElementById("homeLists").innerHTML = lists.map(l=>`<li><div><a class="cname" href="#lists">${l.name}</a><small>${l.ids.length} companies</small></div></li>`).join("");
+  drawChart();
+}
+
+function drawChart(){
+  const months=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+  const counts=[610,580,690,720,655,700,740,690,760,810,790,640];
+  const cap=[14.2,12.8,18.1,21.5,16.3,19.0,22.4,17.8,24.6,28.9,26.1,15.4];
+  const W=720,H=220,L=40,R=40,T=14,B=28,w=W-L-R,h=H-T-B;
+  const maxC=900,maxK=32;
+  const x=i=>L+i*(w/11), yc=v=>T+h-(v/maxC)*h, yk=v=>T+h-(v/maxK)*h;
+  let s="";
+  [0,300,600,900].forEach(v=>{s+=`<line x1="${L}" x2="${W-R}" y1="${yc(v)}" y2="${yc(v)}" stroke="var(--line)"/><text x="${L-6}" y="${yc(v)+4}" text-anchor="end" font-size="11" fill="var(--ink-3)">${v}</text>`;});
+  [0,16,32].forEach(v=>{s+=`<text x="${W-R+6}" y="${yk(v)+4}" font-size="11" fill="var(--ink-3)">$${v}B</text>`;});
+  const bw=w/11*0.5;
+  counts.forEach((v,i)=>{s+=`<rect x="${x(i)-bw/2}" y="${yc(v)}" width="${bw}" height="${T+h-yc(v)}" fill="var(--brand)" opacity=".85"/>`;});
+  s+=`<polyline fill="none" stroke="var(--accent)" stroke-width="2.5" stroke-linejoin="round" points="${cap.map((v,i)=>x(i)+","+yk(v)).join(" ")}"/>`;
+  cap.forEach((v,i)=>{s+=`<circle cx="${x(i)}" cy="${yk(v)}" r="3" fill="var(--surface)" stroke="var(--accent)" stroke-width="2"/>`;});
+  months.forEach((m,i)=>{s+=`<text x="${x(i)}" y="${H-8}" text-anchor="middle" font-size="11" fill="var(--ink-3)">${m}</text>`;});
+  document.getElementById("chart").innerHTML=s;
+}
+
+/* search */
+function fillSelect(id,vals){const el=document.getElementById(id);vals.forEach(v=>{const o=document.createElement("option");o.value=v;o.textContent=v;el.appendChild(o);});}
+fillSelect("fsector",[...new Set(companies.map(c=>c.sector))].sort());
+fillSelect("fstage",["Seed","Series A","Series B","Series C"]);
+fillSelect("fregion",[...new Set(companies.map(c=>c.region))].sort());
+
+function runSearch(){
+  const q=document.getElementById("fq").value.trim().toLowerCase();
+  const sec=document.getElementById("fsector").value, st=document.getElementById("fstage").value, rg=document.getElementById("fregion").value;
+  const terms=q.split(/\s+/).filter(Boolean);
+  const out=companies.filter(c=>{
+    const hay=(c.name+" "+c.sector+" "+c.desc+" "+c.hq+" "+c.stage+" "+c.investors.join(" ")).toLowerCase();
+    return terms.every(t=>hay.includes(t)) && (!sec||c.sector===sec) && (!st||c.stage===st) && (!rg||c.region===rg);
+  }).sort((a,b)=>b.lastDate.localeCompare(a.lastDate));
+  document.getElementById("resultCount").textContent=out.length+" compan"+(out.length===1?"y":"ies");
+  document.getElementById("results").innerHTML = out.length ? dealRows(out,true) : `<tbody><tr><td class="empty">No companies match these filters. Try removing a filter or searching a broader sector.</td></tr></tbody>`;
+}
+["fq","fsector","fstage","fregion"].forEach(id=>document.getElementById(id).addEventListener("input",runSearch));
+document.getElementById("searchForm").addEventListener("submit",e=>{e.preventDefault();location.hash="#search?q="+encodeURIComponent(document.getElementById("q").value);});
+document.getElementById("saveSearch").addEventListener("click",()=>toast("Search saved. You will get alerts for new matches."));
+document.getElementById("exportBtn").addEventListener("click",()=>toast("Export started. Check your downloads in a moment."));
+
+/* lists */
+function renderLists(){
+  document.getElementById("listsOut").innerHTML = lists.map(l=>`
+    <div class="card flush" style="margin-bottom:16px">
+      <div class="toolbar" style="padding:14px 18px 0;margin:0"><h2 style="margin:0">${l.name}</h2><span style="color:var(--ink-2);font-size:13px">${l.ids.length} companies</span><div class="spacer"></div><button class="btn sm" data-rename="${l.id}">Rename</button><button class="btn sm" data-share="${l.id}">Share</button></div>
+      <div class="tbl-wrap"><table>${l.ids.length?listRows(l):'<tbody><tr><td class="empty">This list is empty. Add companies from Search.</td></tr></tbody>'}</table></div>
+    </div>`).join("");
+}
+function listRows(l){
+  return `<thead><tr><th>Company</th><th>Last round</th><th class="r">Size</th><th class="r">Post-money</th><th>Date</th><th></th></tr></thead><tbody>`+
+    l.ids.map(id=>byId[id]).map(c=>`<tr><td><a class="cname" href="#company/${c.id}">${c.name}</a><br><span style="color:var(--ink-2);font-size:12px">${c.sector} · ${c.hq}</span></td><td><span class="tag stage">${c.stage}</span></td><td class="r num">${money(c.lastRound)}</td><td class="r num">${money(c.valuation)}</td><td class="num">${fmtDate(c.lastDate)}</td><td class="r"><button class="btn sm" data-remove="${l.id}:${c.id}">Remove</button></td></tr>`).join("")+"</tbody>";
+}
+
+function addToList(cid){
+  const c=byId[cid];
+  const choice=prompt("Add "+c.name+" to which list?\n\n"+lists.map((l,i)=>(i+1)+". "+l.name).join("\n")+"\n\nType a number, or a new list name:");
+  if(choice===null) return;
+  let l=lists[parseInt(choice,10)-1];
+  if(!l && choice.trim()){l={id:"list-"+Date.now(),name:choice.trim(),ids:[]};lists.push(l);}
+  if(!l) return;
+  if(!l.ids.includes(cid)) l.ids.push(cid);
+  toast("Added "+c.name+" to "+l.name+". Alerts are on.");
+  renderAll();
+}
+
+function renderAlerts(){
+  const items=[
+    {t:"Northwind Robotics raised a $48M Series B led by Cedar Ridge Ventures",s:"Q4 sourcing pipeline · 4 days ago",id:"northwind-robotics",n:true},
+    {t:"Halyard Health added a new board member",s:"Healthtech watchlist · 1 week ago",id:"halyard-health",n:true},
+    {t:"Sable Energy raised a $120M Series C",s:"Q4 sourcing pipeline · 2 weeks ago",id:"sable-energy",n:true},
+    {t:"14 new matches for saved search “Series B healthtech, US”",s:"Saved search · 2 weeks ago",id:null},
+    {t:"Quillon Labs raised an $18M Series A",s:"Europe seed to A · 3 weeks ago",id:"quillon-labs"}
+  ];
+  document.getElementById("alertsOut").innerHTML=items.map(a=>`<li><div>${a.id?`<a class="cname" href="#company/${a.id}">${a.t}</a>`:`<span class="cname">${a.t}</span>`}<small>${a.s}</small></div>${a.n?'<span class="tag warn">New</span>':''}</li>`).join("");
+}
+
+/* company profile */
+function renderCompany(id){
+  const c=byId[id]; const v=document.getElementById("view-company");
+  if(!c){v.innerHTML=`<div class="empty">That company is not in Ledgerline yet. <a href="#search">Back to search</a></div>`;return;}
+  const isTracked=tracked().has(c.id);
+  const rounds=[
+    {r:c.stage,d:c.lastDate,a:c.lastRound,v:c.valuation,inv:c.investors.join(", ")},
+    {r:prevStage(c.stage),d:shift(c.lastDate,-15),a:Math.round(c.lastRound*0.4),v:Math.round(c.valuation*0.38),inv:c.investors[0]},
+    {r:"Seed",d:shift(c.lastDate,-31),a:Math.round(c.lastRound*0.12),v:Math.round(c.valuation*0.1),inv:"Angel syndicate"}
+  ].filter((x,i)=>i===0||x.r!==c.stage).filter((x,i,arr)=>arr.findIndex(y=>y.r===x.r)===i);
+  v.innerHTML=`
+    <div class="crumb"><a href="#search">Search</a> / ${c.name}</div>
+    <div class="profile-head">
+      <div>
+        <h1>${c.name}</h1>
+        <div class="meta">${c.desc}</div>
+        <div class="meta" style="margin-top:4px"><span class="tag">${c.sector}</span> <span class="tag">${c.hq}</span> <span class="tag stage">${c.stage}</span></div>
+      </div>
+      <div class="actions">
+        <button class="btn ${isTracked?'saved':'primary'}" data-save="${c.id}">${isTracked?'Tracking':'Add to list'}</button>
+        <button class="btn" id="dlProfile">Download profile</button>
+      </div>
+    </div>
+    <div class="card" style="margin-bottom:18px"><div class="facts">
+      <div><small>Total raised</small><span class="num">${money(c.totalRaised)}</span></div>
+      <div><small>Last post-money valuation</small><span class="num">${money(c.valuation)}</span></div>
+      <div><small>Last round</small><span>${c.stage}, ${money(c.lastRound)}</span></div>
+      <div><small>Last round date</small><span class="num">${fmtDate(c.lastDate)}</span></div>
+      <div><small>Employees</small><span class="num">${c.employees}</span></div>
+      <div><small>Founded</small><span class="num">${c.founded}</span></div>
+      <div><small>CEO</small><span>${c.ceo}</span></div>
+      <div><small>Status</small><span>${c.status}</span></div>
+    </div></div>
+    <div class="tabs" role="tablist">
+      <button class="on" data-tab="rounds">Funding rounds</button><button data-tab="investors">Investors</button><button data-tab="team">Leadership</button><button data-tab="similar">Similar companies</button>
+    </div>
+    <div class="tabpane on" id="tab-rounds"><div class="card flush"><div class="tbl-wrap"><table>
+      <thead><tr><th>Round</th><th>Date</th><th class="r">Amount</th><th class="r">Post-money</th><th>Lead investors</th></tr></thead>
+      <tbody>${rounds.map(r=>`<tr><td><span class="tag stage">${r.r}</span></td><td class="num">${fmtDate(r.d)}</td><td class="r num">${money(r.a)}</td><td class="r num">${money(r.v)}</td><td>${r.inv}</td></tr>`).join("")}</tbody>
+    </table></div></div></div>
+    <div class="tabpane" id="tab-investors"><div class="card flush"><div class="tbl-wrap"><table>
+      <thead><tr><th>Investor</th><th>Role</th><th>Rounds</th></tr></thead>
+      <tbody>${c.investors.map((n,i)=>`<tr><td class="cname">${n}</td><td>${i===0?"Lead":"Participant"}</td><td>${rounds.slice(0,2).map(r=>r.r).join(", ")}</td></tr>`).join("")}</tbody>
+    </table></div></div></div>
+    <div class="tabpane" id="tab-team"><div class="card"><ul class="list">
+      <li><div><span class="cname">${c.ceo}</span><small>Chief Executive Officer, co-founder</small></div></li>
+      <li><div><span class="cname">Daniel Okoro</span><small>Chief Technology Officer, co-founder</small></div></li>
+      <li><div><span class="cname">Mei-Lin Huang</span><small>Chief Financial Officer</small></div></li>
+    </ul></div></div>
+    <div class="tabpane" id="tab-similar"><div class="card flush"><div class="tbl-wrap"><table>${dealRows(companies.filter(x=>x.sector===c.sector&&x.id!==c.id).concat(companies.filter(x=>x.sector!==c.sector)).slice(0,4),false)}</table></div></div></div>`;
+  v.querySelectorAll(".tabs button").forEach(b=>b.addEventListener("click",()=>{v.querySelectorAll(".tabs button").forEach(x=>x.classList.remove("on"));v.querySelectorAll(".tabpane").forEach(x=>x.classList.remove("on"));b.classList.add("on");v.querySelector("#tab-"+b.dataset.tab).classList.add("on");}));
+  v.querySelector("#dlProfile").addEventListener("click",()=>toast("Preparing PDF profile for "+c.name+"."));
+}
+function prevStage(s){return {"Series C":"Series B","Series B":"Series A","Series A":"Seed","Seed":"Pre-seed"}[s]||"Seed";}
+function shift(d,months){const x=new Date(d+"T00:00:00");x.setMonth(x.getMonth()+months);return x.toISOString().slice(0,10);}
+
+/* routing */
+const navItems=[["home","Dashboard"],["search","Search"],["deals","Deals"],["investors","Investors"],["lists","Lists"],["alerts","Alerts"]];
+document.getElementById("mnav").innerHTML=navItems.map(([k,l])=>`<a href="#${k}" data-nav="${k}">${l}</a>`).join("");
+
+function route(){
+  let h=(location.hash||"#home").slice(1);
+  let view=h, arg="";
+  if(h.startsWith("company/")){view="company";arg=h.slice(8);}
+  else if(h.startsWith("search")){view="search";const m=h.match(/q=([^&]*)/);arg=m?decodeURIComponent(m[1]):"";}
+  if(!document.getElementById("view-"+view)){view="home";}
+  document.querySelectorAll(".view").forEach(v=>v.classList.toggle("on",v.id==="view-"+view));
+  document.querySelectorAll("[data-nav]").forEach(a=>a.classList.toggle("on",a.dataset.nav===view));
+  if(view==="search"){ if(arg!==""){document.getElementById("fq").value=arg;document.getElementById("q").value=arg;} runSearch(); }
+  if(view==="company") renderCompany(arg);
+  document.getElementById("main").scrollTop=0;
+}
+function renderAll(){renderHome();renderLists();renderAlerts();if(document.getElementById("view-search").classList.contains("on"))runSearch();if(document.getElementById("view-company").classList.contains("on"))route();}
+document.addEventListener("click",e=>{
+  const s=e.target.closest("[data-save]"); if(s){e.preventDefault();addToList(s.dataset.save);return;}
+  const r=e.target.closest("[data-remove]"); if(r){const [lid,cid]=r.dataset.remove.split(":");const l=lists.find(x=>x.id===lid);l.ids=l.ids.filter(x=>x!==cid);toast("Removed from "+l.name+".");renderAll();return;}
+  const rn=e.target.closest("[data-rename]"); if(rn){const l=lists.find(x=>x.id===rn.dataset.rename);const n=prompt("Rename list",l.name);if(n&&n.trim()){l.name=n.trim();renderAll();toast("List renamed.");}return;}
+  const sh=e.target.closest("[data-share]"); if(sh){toast("Share link copied. Anyone on your team can open it.");return;}
+  const row=e.target.closest("tr.row"); if(row&&!e.target.closest("a,button")){location.hash="#company/"+row.dataset.id;}
+});
+window.addEventListener("hashchange",route);
+document.getElementById("allDeals").innerHTML=dealRows([...companies].sort((a,b)=>b.lastDate.localeCompare(a.lastDate)),true);
+renderAll(); route();
+</script>
+</body>
+</html>
